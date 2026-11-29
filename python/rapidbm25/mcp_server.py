@@ -30,7 +30,7 @@ TOOLS = [
          "index": {"type": "string"}, "documents": {"type": "array", "items": {"type": "string"}},
          "ids": {"type": "array", "items": {"type": "string"}, "description": "optional ids, same length"},
          **_params}},
-     "annotations": {"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}},
     {"name": "bm25_index_path",
      "description": "Index text files under a local directory (or one file) as line-window chunks. The folder index is cached on disk; only files that changed are reindexed.",
      "inputSchema": {"type": "object", "required": ["index", "path"], "properties": {
@@ -38,18 +38,19 @@ TOOLS = [
          "glob": {"type": "string", "default": "*", "description": "filename pattern, e.g. *.py"},
          "chunk_lines": {"type": "integer", "default": 40}, "overlap": {"type": "integer", "default": 10},
          **_params}},
-     "annotations": {"readOnlyHint": True, "openWorldHint": False}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}},
     {"name": "bm25_search",
      "description": "Search a named index; returns the top-k documents by BM25 score.",
      "inputSchema": {"type": "object", "required": ["index", "query"], "properties": {
          "index": {"type": "string"}, "query": {"type": "string"},
          "k": {"type": "integer", "default": 10, "minimum": 1, "maximum": 1000}}},
-     "annotations": {"readOnlyHint": True, "openWorldHint": False}},
+     "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}},
     {"name": "bm25_list_indexes", "description": "List in-memory indexes and their sizes.",
-     "inputSchema": {"type": "object", "properties": {}}, "annotations": {"readOnlyHint": True}},
+     "inputSchema": {"type": "object", "properties": {}},
+     "annotations": {"readOnlyHint": True, "destructiveHint": False, "idempotentHint": True, "openWorldHint": False}},
     {"name": "bm25_drop_index", "description": "Delete a named in-memory index.",
      "inputSchema": {"type": "object", "required": ["index"], "properties": {"index": {"type": "string"}}},
-     "annotations": {"destructiveHint": True}},
+     "annotations": {"readOnlyHint": False, "destructiveHint": True, "idempotentHint": True, "openWorldHint": False}},
 ]
 
 

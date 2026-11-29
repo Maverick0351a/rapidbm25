@@ -24,8 +24,20 @@ def test_stdio_roundtrip(tmp_path: Path):
         init = rpc(proc, 1, "initialize", {"protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "t", "version": "0"}})
         assert init["result"]["serverInfo"]["name"] == "rapidbm25"
         proc.stdin.write(json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}) + "\n")
-        names = {t["name"] for t in rpc(proc, 2, "tools/list")["result"]["tools"]}
-        assert {"bm25_index_texts", "bm25_index_path", "bm25_search"} <= names
+        tools = rpc(proc, 2, "tools/list")["result"]["tools"]
+        names = {t["name"] for t in tools}
+        assert names == {
+            "bm25_index_texts",
+            "bm25_index_path",
+            "bm25_search",
+            "bm25_list_indexes",
+            "bm25_drop_index",
+        }
+        expected_hints = {"readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"}
+        for tool in tools:
+            ann = tool.get("annotations", {})
+            assert set(ann) >= expected_hints
+            assert all(isinstance(ann[h], bool) for h in expected_hints)
         r = rpc(proc, 3, "tools/call", {"name": "bm25_index_path", "arguments": {"index": "repo", "path": str(tmp_path)}})
         assert r["result"]["structuredContent"]["chunks"] == 2
         r = rpc(proc, 4, "tools/call", {"name": "bm25_search", "arguments": {"index": "repo", "query": "london weather", "k": 1}})
@@ -37,6 +49,16 @@ def test_stdio_roundtrip(tmp_path: Path):
         assert r["result"]["structuredContent"]["results"][0]["id"] == "0"
         init_old = rpc(proc, 8, "initialize", {"protocolVersion": "1999-01-01"})
         assert init_old["result"]["protocolVersion"] == "2025-06-18"
+        listed = rpc(proc, 9, "tools/call", {"name": "bm25_list_indexes", "arguments": {}})
+        by_name = {item["index"]: item for item in listed["result"]["structuredContent"]["indexes"]}
+        assert by_name["repo"]["documents"] == 2
+        assert by_name["t"]["documents"] == 2
+        dropped = rpc(proc, 10, "tools/call", {"name": "bm25_drop_index", "arguments": {"index": "t"}})
+        assert dropped["result"]["structuredContent"] == {"dropped": True}
+        dropped_again = rpc(proc, 11, "tools/call", {"name": "bm25_drop_index", "arguments": {"index": "t"}})
+        assert dropped_again["result"]["structuredContent"] == {"dropped": False}
+        listed_after = rpc(proc, 12, "tools/call", {"name": "bm25_list_indexes", "arguments": {}})
+        assert [item["index"] for item in listed_after["result"]["structuredContent"]["indexes"]] == ["repo"]
     finally:
         proc.stdin.close()
         proc.wait(timeout=10)

@@ -10,6 +10,7 @@ venv/
 *.so
 *.pyd
 *.dylib
+*.pdb
 *.whl
 *.mcpb
 wheelhouse/
